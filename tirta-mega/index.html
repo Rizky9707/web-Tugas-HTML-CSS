@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirta Mega — Octave Attune EAM · Asset Management Interaktif 3D</title>
+<meta name="description" content="Kelola seluruh siklus hidup aset — dari register, work order, material, hingga reliability — dengan Octave Attune EAM. Jelajahi pabrik 3D interaktif.">
+<style>
+:root{--bg:#06121c;--bg2:#0b1f2e;--card:#0f2a3d;--line:#1d4560;--txt:#e6f1f7;--mut:#8fb0c4;--acc:#2ee6a6;--acc2:#38bdf8;--warn:#ffb020;--bad:#ff4d4d}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.6}
+a{color:inherit;text-decoration:none}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:24px;padding:14px 5vw;background:rgba(6,18,28,.75);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .logo{font-weight:800;letter-spacing:.5px;font-size:1.15rem}
+nav .logo b{color:var(--acc)}
+nav ul{display:flex;gap:22px;list-style:none;margin-left:auto;font-size:.92rem;color:var(--mut)}
+nav ul a:hover{color:var(--acc)}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:700;padding:11px 22px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04202a;transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,230,166,.35)}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:.8rem;border-radius:8px}
+section{padding:90px 5vw}
+h2{font-size:clamp(1.6rem,3vw,2.3rem);margin-bottom:8px}
+.eyebrow{color:var(--acc);font-size:.8rem;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+.lead{color:var(--mut);max-width:680px;margin-bottom:30px}
+/* HERO / 3D */
+#hero{padding:0;height:100vh;min-height:640px;position:relative;overflow:hidden}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#c3d:active{cursor:grabbing}
+.hero-txt{position:absolute;left:5vw;top:14vh;max-width:430px;pointer-events:none;z-index:2}
+.hero-txt h1{font-size:clamp(2rem,3.6vw,3rem);line-height:1.1;margin:10px 0 14px}
+.hero-txt h1 span{background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
+.hero-txt p{color:var(--mut)}
+.hero-txt .btn{pointer-events:auto;margin-top:18px;margin-right:8px}
+#tip{position:absolute;pointer-events:none;background:rgba(6,18,28,.92);border:1px solid var(--acc);padding:4px 10px;border-radius:6px;font-size:.78rem;display:none;z-index:5;white-space:nowrap}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;color:var(--mut);transition:opacity .6s}
+.hint{position:absolute;left:5vw;bottom:24px;color:var(--mut);font-size:.8rem;z-index:2;pointer-events:none}
+/* control panel over 3D */
+#panel{position:absolute;right:2vw;top:84px;width:320px;max-height:calc(100vh - 110px);overflow:auto;background:rgba(11,31,46,.88);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:18px;z-index:4}
+#panel h3{font-size:.95rem;margin-bottom:10px;color:var(--acc)}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;padding:8px 4px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font:inherit;font-size:.8rem}
+.seg button.on{background:var(--acc);color:#04202a;border-color:var(--acc);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kpi small{color:var(--mut);font-size:.7rem;display:block}
+.kpi b{font-size:1.25rem}
+#detail{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-size:.85rem}
+#detail .row{display:flex;justify-content:space-between;padding:2px 0;color:var(--mut)}
+#detail .row b{color:var(--txt)}
+.bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;transition:.4s}
+/* tabs lifecycle */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font:inherit}
+.tabs button.on{background:var(--card);color:var(--acc);border-color:var(--acc)}
+.tabbody{display:none;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:30px}
+.tabbody.on{display:grid;animation:fade .4s}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.tabbody ul{margin:12px 0 0 18px;color:var(--mut)}
+.tabbody li{margin:4px 0}
+.mock{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:.82rem;min-height:170px}
+.mock .ln{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--mut)}
+.mock .ln b{color:var(--txt)}
+/* WO */
+.wo{display:grid;gap:10px}
+.woi{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;animation:fade .3s}
+.woi .st{font-size:.72rem;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.woi .nm{flex:1}
+.empty{color:var(--mut);padding:18px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+/* modules 3D cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;perspective:1000px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;transition:transform .15s,box-shadow .15s;transform-style:preserve-3d;cursor:pointer}
+.mod:hover{box-shadow:0 20px 40px rgba(0,0,0,.45),0 0 0 1px var(--acc)}
+.mod .ic{font-size:1.8rem;transform:translateZ(30px);display:inline-block}
+.mod h4{margin:8px 0 4px;transform:translateZ(20px)}
+.mod p{color:var(--mut);font-size:.88rem}
+.mod .more{max-height:0;overflow:hidden;transition:.4s;color:var(--acc);font-size:.82rem}
+.mod.open .more{max-height:200px;margin-top:10px}
+/* roi */
+.roi{display:grid;grid-template-columns:1fr 1fr;gap:30px;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:30px}
+.roi label{display:block;font-size:.85rem;color:var(--mut);margin-top:14px}
+.roi label b{color:var(--txt)}
+.big{font-size:clamp(2rem,4vw,3rem);font-weight:800;color:var(--acc)}
+.note{font-size:.75rem;color:var(--mut);margin-top:10px}
+/* contact */
+form{display:grid;gap:12px;max-width:560px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font:inherit}
+footer{padding:30px 5vw;border-top:1px solid var(--line);color:var(--mut);font-size:.85rem;text-align:center}
+@media(max-width:900px){nav ul{display:none}#panel{position:relative;top:auto;right:auto;width:auto;margin:0;border-radius:0;max-height:none}#hero{height:auto}#c3d{position:relative;height:60vh}.hero-txt{position:absolute;top:12vh}.tabbody,.roi{grid-template-columns:1fr}}
+@media(max-width:900px){#hero{display:flex;flex-direction:column}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="#hero">TIRTA<b>MEGA</b></a>
+  <ul><li><a href="#plant">Pabrik 3D</a></li><li><a href="#lifecycle">Siklus Aset</a></li><li><a href="#wo">Work Order</a></li><li><a href="#modules">Modul</a></li><li><a href="#roi">Kalkulator</a></li></ul>
+  <a class="btn sm" href="#contact">Minta Demo</a>
+</nav>
+
+<section id="hero">
+  <div id="loading">Memuat pabrik 3D…</div>
+  <canvas id="c3d"></canvas>
+  <div id="tip"></div>
+  <div class="hero-txt">
+    <div class="eyebrow">Octave Attune EAM · Tirta Mega</div>
+    <h1>Semua aset Anda, <span>satu sumber kebenaran.</span></h1>
+    <p>Dari register peralatan, work order, material, hingga analisis reliability. Putar pabrik 3D di sebelah, klik aset, dan lihat bagaimana strategi perawatan mengubah kesehatannya.</p>
+    <a class="btn" href="#lifecycle">Jelajahi Solusi</a><a class="btn ghost" href="#contact">Jadwalkan Demo</a>
+  </div>
+  <div id="panel">
+    <h3>⚙ Simulator Strategi Perawatan</h3>
+    <div class="seg" id="strat">
+      <button data-s="reactive" class="on">Reaktif</button><button data-s="preventive">Preventif</button><button data-s="predictive">Prediktif</button>
+    </div>
+    <label style="font-size:.8rem;color:var(--mut)">Waktu operasi: <b id="mlabel" style="color:var(--txt)">bulan 18</b></label>
+    <input type="range" id="month" min="0" max="36" value="18">
+    <div class="kpis">
+      <div class="kpi"><small>Rata-rata kesehatan</small><b id="k1">–</b></div>
+      <div class="kpi"><small>Availability</small><b id="k2">–</b></div>
+      <div class="kpi"><small>Aset kritis</small><b id="k3">–</b></div>
+      <div class="kpi"><small>Indeks biaya</small><b id="k4">–</b></div>
+    </div>
+    <div class="note">Simulasi ilustratif, bukan data pelanggan nyata.</div>
+    <div id="detail"><span style="color:var(--mut)">👆 Klik salah satu aset di pabrik 3D untuk melihat detailnya.</span></div>
+  </div>
+  <div class="hint">Seret untuk memutar · scroll untuk zoom · klik aset</div>
+</section>
+
+<section id="lifecycle">
+  <div class="eyebrow">Siklus hidup aset</div>
+  <h2>Satu platform, empat tahap.</h2>
+  <p class="lead">Pilih tahap untuk melihat apa yang dikerjakan tim Anda di Octave Attune EAM.</p>
+  <div class="tabs" id="tabs">
+    <button class="on" data-t="0">1 · Registrasi</button><button data-t="1">2 · Rencana</button><button data-t="2">3 · Eksekusi</button><button data-t="3">4 · Analisis</button>
+  </div>
+  <div class="tabbody on"><div><h3>Registrasi & hierarki aset</h3><p style="color:var(--mut)">Bangun register peralatan lengkap: hierarki lokasi–sistem–aset, spesifikasi, BOM, dokumen, dan kritikalitas.</p><ul><li>Hierarki & klasifikasi aset</li><li>Bill of Material & suku cadang</li><li>Kritikalitas & kondisi</li></ul></div>
+    <div class="mock"><div class="ln"><span>PLANT-A / Utilitas</span><b>Lokasi</b></div><div class="ln"><span>P-410B Centrifugal Pump</span><b>Kritikal A</b></div><div class="ln"><span>M-230 Induction Motor</span><b>Kritikal A</b></div><div class="ln"><span>CV-318 Control Valve</span><b>Kritikal B</b></div><div class="ln"><span>E-220 Heat Exchanger</span><b>Kritikal B</b></div></div></div>
+  <div class="tabbody"><div><h3>Perencanaan perawatan</h3><p style="color:var(--mut)">Jadwalkan PM berdasarkan waktu, meter, atau kondisi. Susun rute inspeksi, sumber daya, dan anggaran.</p><ul><li>Jadwal PM berbasis meter / kalender</li><li>Rute inspeksi & checklist</li><li>Perencanaan tenaga kerja & material</li></ul></div>
+    <div class="mock"><div class="ln"><span>PM-1204 Pelumasan bearing P-410B</span><b>Tiap 3 bln</b></div><div class="ln"><span>PM-1311 Ganti packing CV-318</span><b>Tiap 12 bln</b></div><div class="ln"><span>PM-1420 Cleaning E-220</span><b>Berbasis kondisi</b></div></div></div>
+  <div class="tabbody"><div><h3>Eksekusi work order</h3><p style="color:var(--mut)">Dari permintaan, persetujuan, penugasan, hingga penutupan, dengan reservasi material dan pembelian otomatis.</p><ul><li>Request → Approve → Execute → Close</li><li>Reservasi suku cadang & PR/PO</li><li>Aplikasi mobile untuk teknisi</li></ul></div>
+    <div class="mock"><div class="ln"><span>Request</span><b>●</b></div><div class="ln"><span>Approved</span><b>●</b></div><div class="ln"><span>In progress</span><b>●</b></div><div class="ln"><span>Closed</span><b>●</b></div><a class="btn sm" href="#wo" style="margin-top:12px">Coba buat work order →</a></div></div>
+  <div class="tabbody"><div><h3>Analisis reliability</h3><p style="color:var(--mut)">Temukan akar masalah dengan MTBF/MTTR, analisis kegagalan, RCM, dan dashboard biaya per aset.</p><ul><li>MTBF, MTTR, availability</li><li>Failure code & root cause</li><li>Biaya siklus hidup per aset</li></ul></div>
+    <div class="mock"><div class="ln"><span>MTBF P-410B</span><b>4.200 jam</b></div><div class="ln"><span>MTTR rata-rata</span><b>6,5 jam</b></div><div class="ln"><span>Top failure mode</span><b>Seal leakage</b></div></div></div>
+</section>
+
+<section id="wo" style="background:var(--bg2)">
+  <div class="eyebrow">Coba langsung</div>
+  <h2>Work order interaktif.</h2>
+  <p class="lead">Klik aset di pabrik 3D, tekan “Buat Work Order”, lalu majukan statusnya di sini.</p>
+  <div class="wo" id="wolist"><div class="empty">Belum ada work order. Pilih aset di pabrik 3D lalu buat satu.</div></div>
+</section>
+
+<section id="modules">
+  <div class="eyebrow">Modul</div>
+  <h2>Cakupan EAM yang lengkap.</h2>
+  <p class="lead">Arahkan kursor untuk efek 3D, klik untuk detail.</p>
+  <div class="grid" id="mods"></div>
+</section>
+
+<section id="roi" style="background:var(--bg2)">
+  <div class="eyebrow">Estimasi nilai</div>
+  <h2>Hitung potensi penghematan.</h2>
+  <div class="roi">
+    <div>
+      <label>Jumlah aset kritis: <b id="v1">200</b><input type="range" id="i1" min="20" max="2000" step="10" value="200"></label>
+      <label>Downtime tak terencana per tahun (jam): <b id="v2">400</b><input type="range" id="i2" min="20" max="3000" step="10" value="400"></label>
+      <label>Biaya downtime per jam (juta Rp): <b id="v3">50</b><input type="range" id="i3" min="5" max="500" step="5" value="50"></label>
+      <label>Biaya perawatan tahunan (miliar Rp): <b id="v4">20</b><input type="range" id="i4" min="1" max="200" value="20"></label>
+    </div>
+    <div>
+      <div class="eyebrow">Potensi penghematan / tahun</div>
+      <div class="big" id="saving">Rp 0</div>
+      <p style="color:var(--mut)">Asumsi: downtime turun 20%, biaya perawatan turun 10% dengan perawatan terencana & berbasis kondisi.</p>
+      <p class="note">Angka ilustratif, bukan jaminan hasil. Hasil nyata bergantung pada kondisi dan kematangan data Anda.</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="eyebrow">Mulai</div>
+  <h2>Mulai dari satu aset dan data yang Anda punya.</h2>
+  <p class="lead">Sesi demo 30 menit, tanpa biaya.</p>
+  <form id="form">
+    <input required placeholder="Nama"><input required placeholder="Perusahaan"><input required type="email" placeholder="Email kerja">
+    <select><option>Demo Octave Attune EAM</option><option>Migrasi dari sistem lama</option><option>Harga & lisensi</option><option>Pelatihan</option></select>
+    <textarea rows="3" placeholder="Tantangan asset management Anda"></textarea>
+    <button class="btn" type="submit">Kirim Permintaan Demo</button>
+    <div id="ok" class="note" style="color:var(--acc)"></div>
+  </form>
+</section>
+<footer>© 2026 Tirta Mega · Prototype Octave Attune EAM interaktif. Data dan angka bersifat ilustratif.</footer>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $=s=>document.querySelector(s);
+/* ---------- data ---------- */
+const ASSETS=[
+ {id:'T-101',name:'Storage Tank',cls:'Vessel',crit:'B',h0:96,d:1.2,mtbf:'12.000 j',cost:'Rp 48 jt'},
+ {id:'P-410B',name:'Centrifugal Pump',cls:'Pompa',crit:'A',h0:94,d:3.4,mtbf:'4.200 j',cost:'Rp 210 jt'},
+ {id:'M-230',name:'Induction Motor',cls:'Motor',crit:'A',h0:95,d:2.6,mtbf:'7.800 j',cost:'Rp 165 jt'},
+ {id:'CV-318',name:'Control Valve',cls:'Valve',crit:'B',h0:92,d:3.0,mtbf:'5.500 j',cost:'Rp 95 jt'},
+ {id:'E-220',name:'Heat Exchanger',cls:'Heat Exchanger',crit:'B',h0:93,d:2.2,mtbf:'9.000 j',cost:'Rp 130 jt'}
+];
+let strategy='reactive', month=18, selected=null;
+const healthOf=(a,m=month,s=strategy)=>{
+  let h;
+  if(s==='reactive') h=a.h0-a.d*m*0.9;
+  else if(s==='preventive') h=a.h0-a.d*(m%8)*1.5;
+  else h=a.h0-a.d*(m%3)*0.8;
+  return Math.max(4,Math.min(99,Math.round(h)));
+};
+const colOf=h=>h>=70?0x2ee6a6:h>=40?0xffb020:0xff4d4d;
+const cssCol=h=>h>=70?'#2ee6a6':h>=40?'#ffb020':'#ff4d4d';
+
+/* ---------- three scene ---------- */
+const canvas=$('#c3d'),hero=$('#hero');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x06121c);
+scene.fog=new THREE.Fog(0x06121c,22,48);
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+camera.position.set(15,11,18);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=7;controls.maxDistance=30;
+controls.target.set(-1,0,1);controls.autoRotate=true;controls.autoRotateSpeed=.6;
+controls.addEventListener('start',()=>controls.autoRotate=false);
+
+scene.add(new THREE.HemisphereLight(0x9ed8ff,0x06121c,.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(8,14,6);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14});scene.add(sun);
+const rim=new THREE.PointLight(0x38bdf8,40,30);rim.position.set(-8,5,-6);scene.add(rim);
+
+const ground=new THREE.Mesh(new THREE.CircleGeometry(20,64),new THREE.MeshStandardMaterial({color:0x0b1f2e,roughness:.9}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(40,40,0x1d4560,0x123146);grid.position.y=.01;scene.add(grid);
+
+const pickables=[],mats={};
+const steel=new THREE.MeshStandardMaterial({color:0x5b7a8f,metalness:.7,roughness:.4});
+const pipeMat=new THREE.MeshStandardMaterial({color:0x2c4a5e,metalness:.6,roughness:.5});
+function mk(id,color=0x2ee6a6){
+  const m=new THREE.MeshStandardMaterial({color:0x7fa6bf,metalness:.5,roughness:.35,emissive:color,emissiveIntensity:.35});
+  mats[id]=m;return m;
+}
+function add(g,mesh,id){mesh.castShadow=true;mesh.receiveShadow=true;if(id){mesh.userData.id=id;pickables.push(mesh)}g.add(mesh);return mesh}
+const groups={};
+const cyl=(r,h,mat,seg=32)=>new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat);
+
+// Tank
+{const g=new THREE.Group(),m=mk('T-101');
+ add(g,cyl(1.6,3.4,m),'T-101').position.y=1.7;
+ const top=add(g,new THREE.Mesh(new THREE.SphereGeometry(1.6,32,12,0,Math.PI*2,0,Math.PI/2),m),'T-101');top.position.y=3.4;
+ for(let i=0;i<3;i++){const r=add(g,new THREE.Mesh(new THREE.TorusGeometry(1.62,.05,8,40),steel));r.rotation.x=Math.PI/2;r.position.y=.8+i*1}
+ g.position.set(-7,0,-1);scene.add(g);groups['T-101']=g}
+// Pump + motor base
+const base=new THREE.Mesh(new THREE.BoxGeometry(6.4,.25,2),steel);base.position.set(-1.6,.12,2.4);base.receiveShadow=true;scene.add(base);
+// Pump
+{const g=new THREE.Group(),m=mk('P-410B');
+ const vol=add(g,new THREE.Mesh(new THREE.TorusGeometry(.75,.45,16,32),m),'P-410B');vol.position.y=1;
+ const inlet=add(g,cyl(.3,1,m),'P-410B');inlet.rotation.z=Math.PI/2;inlet.position.set(.9,1,0);
+ const out=add(g,cyl(.28,1.1,m),'P-410B');out.position.set(0,1.8,0);
+ g.position.set(-3.6,.25,2.4);scene.add(g);groups['P-410B']=g}
+// Motor
+{const g=new THREE.Group(),m=mk('M-230');
+ const b=add(g,cyl(.75,2.2,m),'M-230');b.rotation.z=Math.PI/2;b.position.y=1;
+ for(let i=-4;i<=4;i++){const f=add(g,cyl(.8,.07,steel));f.rotation.z=Math.PI/2;f.position.set(i*.22,1,0)}
+ add(g,new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.6),steel)).position.set(0,1.9,0);
+ g.position.set(-.7,.25,2.4);scene.add(g);groups['M-230']=g}
+// Heat exchanger
+{const g=new THREE.Group(),m=mk('E-220');
+ const b=add(g,cyl(.9,4.2,m),'E-220');b.rotation.z=Math.PI/2;b.position.y=1.3;
+ for(const x of[-2.3,2.3]){const c=add(g,new THREE.Mesh(new THREE.SphereGeometry(.95,24,12,0,Math.PI),m),'E-220');c.rotation.y=x>0?Math.PI/2:-Math.PI/2;c.position.set(x,1.3,0)}
+ for(const x of[-1.2,1.2]){add(g,new THREE.Mesh(new THREE.BoxGeometry(.4,.9,1.4),steel)).position.set(x,.45,0)}
+ for(const x of[-1.2,1.2]){add(g,cyl(.2,.8,steel)).position.set(x,2.2,0)}
+ g.position.set(5.6,0,-2.6);scene.add(g);groups['E-220']=g}
+// Control valve
+{const g=new THREE.Group(),m=mk('CV-318');
+ const body=add(g,new THREE.Mesh(new THREE.SphereGeometry(.55,24,16),m),'CV-318');body.position.y=1;
+ const st=add(g,cyl(.12,1,steel));st.position.y=1.8;
+ const act=add(g,new THREE.Mesh(new THREE.SphereGeometry(.65,24,12,0,Math.PI*2,0,Math.PI/2),m),'CV-318');act.position.y=2.3;
+ g.position.set(2.6,0,-.4);scene.add(g);groups['CV-318']=g}
+// piping
+function pipe(a,b,r=.17){
+  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),len=A.distanceTo(B);
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),pipeMat);
+  m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());
+  m.castShadow=true;scene.add(m);return m;
+}
+const pts=[[-5.4,1,-1],[-5.4,1,2.4],[-4.5,1.25,2.4],[-3.6,2.15,2.4],[-3.6,3.6,2.4],[2.6,3.6,2.4],[2.6,3.6,-.4],[2.6,1.2,-.4],[2.6,1,-.4]];
+for(let i=0;i<pts.length-1;i++)pipe(pts[i],pts[i+1]);
+pipe([3.2,1,-.4],[5.6,1.3,-.4]);pipe([5.6,1.3,-.4],[5.6,1.3,-2.6],.14);
+pipe([-.7,1,2.4],[-2.9,1.25,2.4],.1);
+// flow particles
+const flow=[];const fm=new THREE.MeshBasicMaterial({color:0x38bdf8});
+const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)).concat([new THREE.Vector3(3.2,1,-.4),new THREE.Vector3(5.6,1.3,-.4)]),false,'catmullrom',.02);
+for(let i=0;i<26;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),fm);scene.add(s);flow.push({s,t:i/26})}
+
+function paint(){
+  ASSETS.forEach(a=>{const h=healthOf(a),m=mats[a.id];
+    m.emissive.setHex(colOf(h));m.emissiveIntensity=a.id===selected?.9:(h<40?.7:.35);m.userData.h=h});
+}
+/* ---------- interaction ---------- */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let hover=null;
+function setMouse(e){const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1}
+function pick(){ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(pickables,false)[0];return hit?hit.object.userData.id:null}
+const tip=$('#tip');
+canvas.addEventListener('pointermove',e=>{setMouse(e);hover=pick();canvas.style.cursor=hover?'pointer':'';
+  if(hover){const a=ASSETS.find(x=>x.id===hover);tip.style.display='block';const r=hero.getBoundingClientRect();tip.style.left=(e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+14)+'px';tip.textContent=`${a.id} · ${a.name} · ${healthOf(a)}%`}else tip.style.display='none'});
+let down=null;
+canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5){setMouse(e);select(pick())}});
+
+function select(id){
+  selected=id;paint();renderDetail();
+  if(id){const g=groups[id];const t=g.position.clone();t.y=1.2;tween.to=t;tween.t=0;tween.from=controls.target.clone();controls.autoRotate=false}
+}
+const tween={t:1};
+function renderDetail(){
+  const d=$('#detail');
+  if(!selected){d.innerHTML='<span style="color:var(--mut)">👆 Klik salah satu aset di pabrik 3D untuk melihat detailnya.</span>';return}
+  const a=ASSETS.find(x=>x.id===selected),h=healthOf(a);
+  const rec=h>=70?'Normal. Lanjutkan PM terjadwal.':h>=40?'Degradasi terdeteksi. Jadwalkan inspeksi.':'KRITIS. Risiko kegagalan, buat work order segera.';
+  d.innerHTML=`<b style="font-size:1rem">${a.id} · ${a.name}</b>
+  <div class="row"><span>Kelas</span><b>${a.cls}</b></div><div class="row"><span>Kritikalitas</span><b>${a.crit}</b></div>
+  <div class="row"><span>MTBF</span><b>${a.mtbf}</b></div><div class="row"><span>Biaya perawatan/thn</span><b>${a.cost}</b></div>
+  <div class="row"><span>Kesehatan</span><b style="color:${cssCol(h)}">${h}%</b></div>
+  <div class="bar"><i style="width:${h}%;background:${cssCol(h)}"></i></div>
+  <div style="margin-bottom:10px;color:var(--mut)">${rec}</div>
+  <button class="btn sm" id="mkwo">＋ Buat Work Order</button>`;
+  $('#mkwo').onclick=()=>addWO(a,h);
+}
+function kpis(){
+  const hs=ASSETS.map(a=>healthOf(a)),avg=hs.reduce((x,y)=>x+y,0)/hs.length;
+  const crit=hs.filter(h=>h<40).length;
+  $('#k1').textContent=Math.round(avg)+'%';
+  $('#k2').textContent=Math.min(99.5,(70+avg*.29)).toFixed(1)+'%';
+  $('#k3').textContent=crit;$('#k3').style.color=crit?'var(--bad)':'var(--acc)';
+  const f={reactive:1.8,preventive:1.2,predictive:1}[strategy];
+  $('#k4').textContent=Math.round(100*f*(1+(100-avg)/200));
+}
+function refresh(){paint();kpis();renderDetail();$('#mlabel').textContent='bulan '+month}
+$('#strat').onclick=e=>{const b=e.target.closest('button');if(!b)return;strategy=b.dataset.s;[...$('#strat').children].forEach(x=>x.classList.toggle('on',x===b));refresh()};
+$('#month').oninput=e=>{month=+e.target.value;refresh()};
+
+/* ---------- work orders ---------- */
+const STAGES=['Request','Approved','In progress','Closed'];const wos=[];let wn=1001;
+function addWO(a,h){
+  wos.unshift({n:wn++,asset:a,stage:0,pri:h<40?'Darurat':h<70?'Tinggi':'Normal'});
+  drawWO();document.getElementById('wo').scrollIntoView({behavior:'smooth'});
+}
+function drawWO(){
+  const l=$('#wolist');
+  if(!wos.length){l.innerHTML='<div class="empty">Belum ada work order. Pilih aset di pabrik 3D lalu buat satu.</div>';return}
+  l.innerHTML=wos.map((w,i)=>`<div class="woi"><b>WO-${w.n}</b><span class="nm">${w.asset.id} · ${w.asset.name} <small style="color:var(--mut)">(${w.pri})</small></span><span class="st">${STAGES[w.stage]}</span>${w.stage<3?`<button class="btn sm" data-i="${i}">Majukan →</button>`:'<span style="color:var(--acc)">✔ Selesai</span>'}</div>`).join('');
+}
+$('#wolist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=wos[+b.dataset.i];w.stage++;
+  if(w.stage===3){/* closing the WO restores asset health: bump a bonus by resetting selection note */flash(w.asset.id)}drawWO()};
+function flash(id){const m=mats[id];m.emissive.setHex(0x38bdf8);m.emissiveIntensity=1.4;setTimeout(paint,900)}
+
+/* ---------- lifecycle tabs ---------- */
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tabbody').forEach((t,i)=>t.classList.toggle('on',i==b.dataset.t))};
+
+/* ---------- modules ---------- */
+const MODS=[
+ ['🏭','Equipment','Register aset, hierarki, BOM, meter & kondisi.','Hierarki lokasi–sistem–aset, klasifikasi, garansi, dokumen, perhitungan biaya siklus hidup.'],
+ ['🛠','Work','Work order, PM, rute inspeksi, perencanaan & penjadwalan.','Alur request→approve→execute→close, labor, booking material, checklist, mobile.'],
+ ['📦','Materials','Inventori suku cadang, gudang, reorder & ABC analysis.','Multi-gudang, min/max, reservasi, transfer, cycle count.'],
+ ['🧾','Purchasing','Requisition, PO, penerimaan & pemasok.','PR→PO→Receipt, kontrak, evaluasi vendor, integrasi keuangan.'],
+ ['🔍','Inspection','Inspeksi kondisi & pengukuran berbasis kondisi.','Titik ukur, tren, ambang alarm yang otomatis membuat work order.'],
+ ['📈','Reliability','MTBF/MTTR, RCM, failure analysis & nonconformity.','Analisis akar masalah, FMEA, strategi perawatan optimal.'],
+ ['🔐','Admin & Keamanan','Pengguna, peran, workflow & laporan.','Hak akses per layar, parameter instalasi, laporan lanjutan.'],
+ ['🔌','Integrasi','API & framework ekstensi.','Hubungkan ke ERP, SCADA/historian, dan sistem monitoring kondisi (APM).']
+];
+$('#mods').innerHTML=MODS.map(m=>`<div class="mod"><span class="ic">${m[0]}</span><h4>${m[1]}</h4><p>${m[2]}</p><div class="more">${m[3]}</div></div>`).join('');
+document.querySelectorAll('.mod').forEach(c=>{
+  c.onclick=()=>c.classList.toggle('open');
+  c.onpointermove=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`rotateY(${x*16}deg) rotateX(${-y*16}deg) translateZ(8px)`};
+  c.onpointerleave=()=>c.style.transform='';
+});
+
+/* ---------- ROI ---------- */
+let shown=0,target=0;
+function roi(){
+  const [a,b,c,d]=['i1','i2','i3','i4'].map(i=>+$('#'+i).value);
+  ['v1','v2','v3','v4'].forEach((v,i)=>$('#'+v).textContent=[a,b,c,d][i]);
+  target=b*.2*c*1e6+d*1e9*.1;
+}
+['i1','i2','i3','i4'].forEach(i=>$('#'+i).oninput=roi);roi();
+const fmt=n=>n>=1e9?'Rp '+(n/1e9).toFixed(2)+' miliar':'Rp '+Math.round(n/1e6)+' juta';
+
+$('#form').onsubmit=e=>{e.preventDefault();$('#ok').textContent='Terima kasih! Tim Tirta Mega akan menghubungi Anda (demo prototype, data tidak dikirim).';e.target.reset()};
+
+/* ---------- loop ---------- */
+function resize(){const r=hero.getBoundingClientRect(),w=canvas.clientWidth||r.width,h=canvas.clientHeight||r.height;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();
+function loop(){
+  const dt=clock.getDelta(),t=clock.elapsedTime;
+  flow.forEach(f=>{f.t=(f.t+dt*.05)%1;f.s.position.copy(curve.getPoint(f.t))});
+  if(tween.t<1){tween.t=Math.min(1,tween.t+dt*1.8);controls.target.lerpVectors(tween.from,tween.to,tween.t)}
+  // pulse critical assets
+  ASSETS.forEach(a=>{const m=mats[a.id];if(m.userData.h<40&&a.id!==selected)m.emissiveIntensity=.5+.4*Math.sin(t*5)});
+  const hv=hover&&groups[hover];Object.values(groups).forEach(g=>{const s=g===hv?1.04:1;g.scale.lerp(new THREE.Vector3(s,s,s),.15)});
+  controls.update();renderer.render(scene,camera);
+  const sv=document.getElementById('saving');shown+=(target-shown)*.08;sv.textContent=fmt(shown);
+  requestAnimationFrame(loop);
+}
+refresh();loop();
+$('#loading').style.opacity=0;setTimeout(()=>$('#loading').remove(),700);
+</script>
+</body>
+</html>
